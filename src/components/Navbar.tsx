@@ -25,7 +25,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onResetDemoData,
 }) => {
   const [logoError, setLogoError] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
 
   return (
     <header className="w-full bg-[#f6f4ee] border-b border-[#e5e0d4] sticky top-0 z-40 px-4 sm:px-6 py-3 transition-all">
@@ -135,47 +134,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>{activeView === 'directory' ? '+ Add Employee' : '+ New Employee'}</span>
           </button>
 
-          <div className="hidden sm:block h-6 w-[1px] bg-[#dcd6c8]" />
-
-          <div className="relative pl-0.5">
-            <button
-              type="button"
-              onClick={() => setProfileOpen((prev) => !prev)}
-              aria-label="HR Manager Profile"
-              className="w-8 h-8 rounded-full bg-slate-900 text-amber-300 font-bold text-xs flex items-center justify-center border-2 border-white shadow-sm ring-1 ring-slate-200 hover:ring-slate-400 transition-all cursor-pointer"
-             disabled={!onResetDemoData} >
-              {onResetDemoData ? "ER" : "HR"}
+          {onResetDemoData && (
+            <button type="button" onClick={onResetDemoData} aria-label="Reset sample pipeline data">
+              <RotateCcw className="size-4" />
             </button>
-
-            {profileOpen && onResetDemoData && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setProfileOpen(false)}
-                />
-                <div className="absolute right-0 mt-2 w-60 bg-white rounded-xl border border-[#e5dfd2] shadow-xl p-3 z-50 text-xs">
-                  <div className="pb-2.5 border-b border-[#ede7db]">
-                    <div className="font-bold text-slate-900">Elena Rostova</div>
-                    <div className="text-[11px] text-slate-500">Head of People & Ops · Admin</div>
-                    <div className="text-[10px] font-mono text-slate-400 mt-0.5">elena.rostova@traintoday.com</div>
-                  </div>
-                  <div className="pt-2 flex flex-col gap-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        onResetDemoData();
-                      }}
-                      className="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-[#faf8f4] transition-colors cursor-pointer text-left"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Reset Sample Pipeline Data</span>
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+          )}
         </div>
       </div>
     </header>
