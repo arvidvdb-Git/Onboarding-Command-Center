@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 
 const app = express();
 const env = process.env;
-const routes = {dashboard:'tt-dashboard', decision:'tt-decision', chat:'tt-chat'};
+const routes = {dashboard:'tt-dashboard', decision:'tt-decision', task:'tt-task', chat:'tt-chat'};
 app.disable('x-powered-by');
 app.use('/api/hr', (req,res,next) => {
   res.set('Cache-Control','no-store');
@@ -21,13 +21,15 @@ app.get('/api/hr/form',(req,res)=>{
 for (const [name,path] of Object.entries(routes)) {
   app[name==='dashboard'?'get':'post']('/api/hr/'+name,async(req,res)=>{
     if (!env.N8N_WEBHOOK_BASE || !env.N8N_HEADER_VALUE) return res.status(503).json({error:'Configure the server-side n8n connection.'});
-    if (name==='chat' && (typeof req.body?.question!=='string' || !req.body.question.trim() || req.body.question.length>2000)) return res.status(400).json({error:'Enter a question of 1–2000 characters.'});
+    if (name==='chat' && (typeof req.body?.question!=='string' || !req.body.question.trim() || req.body.question.length>600)) return res.status(400).json({error:'Enter a question of 1–600 characters.'});
     if (name==='decision' && (!req.body?.id || !['approve','reject'].includes(req.body.decision))) return res.status(400).json({error:'Invalid approval request.'});
+    if (name==='task' && (!Number.isSafeInteger(req.body?.id) || req.body.id<=0 || typeof req.body.evidence!=='string' || !req.body.evidence.trim() || req.body.evidence.length>200)) return res.status(400).json({error:'Enter a brief task confirmation.'});
     try {
       const upstream=await fetch(env.N8N_WEBHOOK_BASE.replace(/\/$/,'')+'/'+path,{method:req.method,redirect:'error',signal:AbortSignal.timeout(90000),headers:{'Content-Type':'application/json',[env.N8N_HEADER_NAME || 'X-HR-Key']:env.N8N_HEADER_VALUE},body:req.method==='POST'?JSON.stringify(req.body):undefined});
-      if (!upstream.ok) return res.status(502).json({error:'n8n '+name+' failed (HTTP '+upstream.status+'). Check the workflow execution.'});
-      res.json(await upstream.json());
-    } catch {res.status(502).json({error:'Could not confirm the n8n response. Refresh before retrying an approval.'});}
+      const result = await upstream.json();
+      if (!upstream.ok) return res.status(upstream.status < 500 ? upstream.status : 502).json({error:result.error || 'n8n '+name+' failed. Check the workflow execution.'});
+      res.json(result);
+    } catch {res.status(502).json({error:'Could not confirm the n8n response. Refresh before retrying the action.'});}
   });
 }
 if(process.argv.includes('--dev')){
